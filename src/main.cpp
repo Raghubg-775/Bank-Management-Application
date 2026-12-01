@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -21,6 +22,7 @@
 
 #ifdef _WIN32
 #include <conio.h>
+#include <io.h>
 #include <windows.h>
 #else
 #include <termios.h>
@@ -107,12 +109,20 @@ std::string read_line(const std::string& prompt) {
 }
 
 std::string read_secret(const std::string& prompt) {
+#ifdef _WIN32
+    if (!_isatty(_fileno(stdin))) {
+        throw std::runtime_error("Password input requires an interactive terminal.");
+    }
+#endif
     std::cout << prompt << std::flush;
     std::string value;
 
 #ifdef _WIN32
     while (true) {
         const int character = _getch();
+        if (character == EOF) {
+            throw std::runtime_error("Could not read password from the terminal.");
+        }
         if (character == '\r') {
             std::cout << '\n';
             break;
